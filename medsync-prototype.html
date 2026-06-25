@@ -1,0 +1,894 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MedSync – Prototipo</title>
+<style>
+  :root {
+    --primary: #0A6EBD;
+    --primary-dark: #075a9a;
+    --accent: #2CC6A0;
+    --accent-dark: #22a085;
+    --bg: #F4F7FB;
+    --card: #ffffff;
+    --text: #1a2e44;
+    --muted: #6b7e93;
+    --border: #dde4ee;
+    --danger: #e74c3c;
+    --warning: #f39c12;
+    --success: #27ae60;
+    --sidebar-w: 230px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+  body { background: var(--bg); color: var(--text); min-height: 100vh; }
+
+  .screen { display: none; min-height: 100vh; }
+  .screen.active { display: flex; flex-direction: column; }
+
+  /* LOGIN */
+  #login { background: linear-gradient(135deg, #0A6EBD 0%, #075a9a 50%, #054980 100%); align-items: center; justify-content: center; }
+  .login-card { background: white; border-radius: 20px; padding: 48px 40px; width: 400px; box-shadow: 0 20px 60px rgba(0,0,0,.25); text-align: center; }
+  .logo-big { font-size: 2.4rem; font-weight: 800; color: var(--primary); letter-spacing: -1px; margin-bottom: 4px; }
+  .logo-big span { color: var(--accent); }
+  .tagline { color: var(--muted); font-size: .875rem; margin-bottom: 32px; }
+  .role-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 24px; }
+  .role-btn { border: 2px solid var(--border); border-radius: 12px; padding: 16px 8px; cursor: pointer; background: white; transition: all .2s; }
+  .role-btn:hover, .role-btn.selected { border-color: var(--primary); background: #EEF5FC; }
+  .role-btn .icon { font-size: 1.8rem; display: block; margin-bottom: 6px; }
+  .role-btn .label { font-size: .8rem; font-weight: 600; color: var(--text); }
+  .btn-primary { width: 100%; padding: 14px; background: var(--primary); color: white; border: none; border-radius: 10px; font-size: 1rem; font-weight: 600; cursor: pointer; transition: background .2s; }
+  .btn-primary:hover { background: var(--primary-dark); }
+  .form-group { margin-bottom: 16px; text-align: left; }
+  .form-group label { font-size: .8rem; font-weight: 600; color: var(--muted); display: block; margin-bottom: 6px; }
+  .form-group input { width: 100%; padding: 10px 14px; border: 2px solid var(--border); border-radius: 8px; font-size: .9rem; outline: none; }
+  .form-group input:focus { border-color: var(--primary); }
+
+  /* APP SHELL */
+  .app-shell { display: flex; min-height: 100vh; }
+  .sidebar { width: var(--sidebar-w); background: white; border-right: 1px solid var(--border); display: flex; flex-direction: column; position: fixed; top: 0; left: 0; height: 100vh; z-index: 100; }
+  .sidebar-logo { padding: 20px 20px 16px; border-bottom: 1px solid var(--border); }
+  .sidebar-logo .logo { font-size: 1.5rem; font-weight: 800; color: var(--primary); letter-spacing: -0.5px; }
+  .sidebar-logo .logo span { color: var(--accent); }
+  .sidebar-user { padding: 14px 16px; background: var(--bg); margin: 12px; border-radius: 10px; }
+  .sidebar-user .name { font-size: .85rem; font-weight: 700; }
+  .sidebar-user .role { font-size: .75rem; color: var(--muted); }
+  .nav-section { padding: 0 8px; flex: 1; overflow-y: auto; }
+  .nav-label { font-size: .7rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; padding: 12px 10px 6px; }
+  .nav-item { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 9px; cursor: pointer; font-size: .875rem; color: var(--text); transition: all .15s; margin-bottom: 2px; }
+  .nav-item:hover { background: var(--bg); }
+  .nav-item.active { background: #EEF5FC; color: var(--primary); font-weight: 600; }
+  .nav-item .ni { font-size: 1.1rem; }
+  .sidebar-bottom { padding: 12px; border-top: 1px solid var(--border); }
+  .logout-btn { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 9px; cursor: pointer; font-size: .875rem; color: var(--muted); width: 100%; background: none; border: none; }
+  .logout-btn:hover { background: var(--bg); color: var(--danger); }
+  .main-area { margin-left: var(--sidebar-w); flex: 1; padding: 28px 32px; }
+  .topbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px; }
+  .page-title { font-size: 1.4rem; font-weight: 700; }
+  .page-subtitle { font-size: .85rem; color: var(--muted); margin-top: 2px; }
+  .notif-btn { width: 40px; height: 40px; background: white; border: 1px solid var(--border); border-radius: 10px; display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 1.1rem; position: relative; }
+  .badge { position: absolute; top: -4px; right: -4px; background: var(--danger); color: white; font-size: .6rem; width: 16px; height: 16px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; }
+
+  /* CARDS */
+  .card { background: white; border-radius: 14px; padding: 20px; border: 1px solid var(--border); }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+  .stat-card { background: white; border-radius: 14px; padding: 18px 20px; border: 1px solid var(--border); }
+  .stat-icon { font-size: 1.6rem; margin-bottom: 8px; }
+  .stat-val { font-size: 1.8rem; font-weight: 800; color: var(--primary); }
+  .stat-lbl { font-size: .78rem; color: var(--muted); margin-top: 2px; }
+
+  /* SEARCH */
+  .search-hero { background: linear-gradient(135deg, var(--primary), #054980); border-radius: 16px; padding: 28px; color: white; margin-bottom: 24px; }
+  .search-hero h2 { font-size: 1.3rem; font-weight: 700; margin-bottom: 4px; }
+  .search-hero p { font-size: .85rem; opacity: .85; margin-bottom: 18px; }
+  .search-bar { display: flex; gap: 8px; flex-wrap: wrap; }
+  .search-input { flex: 1; min-width: 160px; padding: 11px 16px; border-radius: 9px; border: none; font-size: .9rem; outline: none; }
+  .search-select { padding: 11px 14px; border-radius: 9px; border: none; font-size: .875rem; cursor: pointer; background: white; }
+  .btn-search { padding: 11px 20px; background: var(--accent); color: white; border: none; border-radius: 9px; font-size: .875rem; font-weight: 600; cursor: pointer; white-space: nowrap; }
+  .btn-search:hover { background: var(--accent-dark); }
+
+  /* DOCTOR CARDS */
+  .doctor-card { background: white; border-radius: 14px; padding: 18px; border: 1px solid var(--border); display: flex; gap: 14px; align-items: flex-start; transition: box-shadow .2s; cursor: pointer; }
+  .doctor-card:hover { box-shadow: 0 4px 20px rgba(10,110,189,.12); }
+  .doctor-avatar { width: 56px; height: 56px; border-radius: 12px; background: linear-gradient(135deg, var(--primary), var(--accent)); display: flex; align-items: center; justify-content: center; font-size: 1.5rem; flex-shrink: 0; }
+  .doctor-info { flex: 1; }
+  .doctor-name { font-weight: 700; font-size: .95rem; }
+  .doctor-spec { font-size: .8rem; color: var(--muted); margin-bottom: 8px; }
+  .doctor-meta { display: flex; gap: 10px; flex-wrap: wrap; }
+  .meta-chip { font-size: .75rem; padding: 3px 10px; border-radius: 20px; font-weight: 600; }
+  .chip-green { background: #E8F8F2; color: var(--success); }
+  .chip-yellow { background: #FEF9E7; color: var(--warning); }
+  .chip-red { background: #FDEDEC; color: var(--danger); }
+  .chip-blue { background: #EEF5FC; color: var(--primary); }
+  .sat-bar { height: 6px; background: var(--border); border-radius: 3px; margin-top: 8px; overflow: hidden; }
+  .sat-fill { height: 100%; border-radius: 3px; }
+  .btn-book { padding: 8px 16px; background: var(--primary); color: white; border: none; border-radius: 8px; font-size: .8rem; font-weight: 600; cursor: pointer; margin-top: 10px; }
+  .btn-book:hover { background: var(--primary-dark); }
+
+  /* MODAL */
+  .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 200; align-items: center; justify-content: center; }
+  .modal-overlay.open { display: flex; }
+  .modal { background: white; border-radius: 18px; padding: 32px; width: 520px; max-height: 90vh; overflow-y: auto; }
+  .modal-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+  .modal-title { font-size: 1.1rem; font-weight: 700; }
+  .close-btn { font-size: 1.3rem; cursor: pointer; color: var(--muted); background: none; border: none; }
+  .time-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 12px 0; }
+  .time-slot { padding: 10px; text-align: center; border: 2px solid var(--border); border-radius: 8px; cursor: pointer; font-size: .82rem; font-weight: 600; transition: all .15s; }
+  .time-slot:hover, .time-slot.selected { border-color: var(--primary); background: #EEF5FC; color: var(--primary); }
+  .time-slot.unavailable { background: var(--bg); color: #ccc; cursor: not-allowed; border-color: var(--border); }
+  .section-label { font-size: .8rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .4px; margin-bottom: 8px; margin-top: 16px; }
+  .calendar-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; }
+  .cal-day { padding: 8px 4px; border-radius: 6px; font-size: .8rem; cursor: pointer; }
+  .cal-day.header { font-weight: 700; color: var(--muted); cursor: default; font-size: .72rem; }
+  .cal-day:not(.header):not(.empty):hover, .cal-day.selected { background: var(--primary); color: white; }
+  .cal-day.today { border: 2px solid var(--primary); color: var(--primary); font-weight: 700; }
+  .cal-day.empty { cursor: default; }
+  .confirm-btn { width: 100%; padding: 14px; background: var(--accent); color: white; border: none; border-radius: 10px; font-size: 1rem; font-weight: 700; cursor: pointer; margin-top: 20px; }
+  .confirm-btn:hover { background: var(--accent-dark); }
+
+  /* TABLE */
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-size: .75rem; font-weight: 700; color: var(--muted); text-transform: uppercase; padding: 10px 14px; border-bottom: 2px solid var(--border); }
+  td { padding: 12px 14px; border-bottom: 1px solid var(--border); font-size: .875rem; }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: var(--bg); }
+  .status-badge { display: inline-block; padding: 3px 10px; border-radius: 20px; font-size: .72rem; font-weight: 700; }
+  .badge-green { background: #E8F8F2; color: var(--success); }
+  .badge-blue { background: #EEF5FC; color: var(--primary); }
+  .badge-yellow { background: #FEF9E7; color: var(--warning); }
+  .badge-red { background: #FDEDEC; color: var(--danger); }
+
+  /* AGENDA */
+  .agenda-grid { display: grid; grid-template-columns: 80px 1fr; gap: 0; }
+  .time-col { font-size: .75rem; color: var(--muted); text-align: right; padding-right: 12px; display: flex; flex-direction: column; }
+  .time-mark { height: 64px; display: flex; align-items: flex-start; padding-top: 6px; }
+  .slot-col { border-left: 2px solid var(--border); padding-left: 12px; display: flex; flex-direction: column; gap: 4px; }
+  .agenda-slot { height: 60px; display: flex; align-items: flex-start; padding-top: 4px; position: relative; }
+  .agenda-event { background: linear-gradient(135deg, #EEF5FC, #dbeeff); border-left: 3px solid var(--primary); border-radius: 0 8px 8px 0; padding: 6px 10px; width: 90%; }
+  .agenda-event.free { background: var(--bg); border-left-color: var(--border); }
+  .agenda-event .ev-name { font-size: .78rem; font-weight: 700; }
+  .agenda-event .ev-spec { font-size: .7rem; color: var(--muted); }
+
+  /* CHARTS */
+  .chart-bar-wrap { display: flex; align-items: flex-end; gap: 6px; height: 100px; padding-top: 8px; }
+  .chart-bar { flex: 1; border-radius: 6px 6px 0 0; min-width: 20px; position: relative; cursor: default; transition: opacity .2s; }
+  .chart-bar:hover { opacity: .85; }
+  .chart-bar .bar-label { position: absolute; bottom: -20px; left: 50%; transform: translateX(-50%); font-size: .65rem; color: var(--muted); white-space: nowrap; }
+  .chart-bar .bar-val { position: absolute; top: -18px; left: 50%; transform: translateX(-50%); font-size: .68rem; font-weight: 700; color: var(--text); }
+  .chart-wrap { padding-bottom: 24px; overflow: hidden; }
+  .map-placeholder { background: linear-gradient(135deg, #e8f4fd, #d5eafc); border-radius: 10px; height: 180px; display: flex; align-items: center; justify-content: center; font-size: 3rem; position: relative; overflow: hidden; }
+  .map-pin { position: absolute; font-size: 1.5rem; }
+
+  /* NOTIFICATIONS */
+  .notif-list .notif-item { display: flex; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--border); }
+  .notif-item:last-child { border-bottom: none; }
+  .notif-icon { width: 36px; height: 36px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 1rem; flex-shrink: 0; }
+  .ni-blue { background: #EEF5FC; }
+  .ni-green { background: #E8F8F2; }
+  .ni-yellow { background: #FEF9E7; }
+  .notif-text .nt-title { font-size: .85rem; font-weight: 600; }
+  .notif-text .nt-body { font-size: .78rem; color: var(--muted); margin-top: 2px; }
+  .notif-text .nt-time { font-size: .72rem; color: var(--muted); margin-top: 4px; }
+
+  /* RATING */
+  .star-row { display: flex; gap: 4px; font-size: 1.4rem; cursor: pointer; }
+  .star { color: #ddd; transition: color .1s; }
+  .star.lit { color: #f1c40f; }
+  textarea { width: 100%; padding: 10px 14px; border: 2px solid var(--border); border-radius: 8px; font-size: .875rem; resize: vertical; min-height: 80px; outline: none; font-family: inherit; }
+  textarea:focus { border-color: var(--primary); }
+
+  /* UTILS */
+  .mt8{margin-top:8px}.mt12{margin-top:12px}.mt16{margin-top:16px}.mt20{margin-top:20px}.mt24{margin-top:24px}
+  .mb8{margin-bottom:8px}.mb16{margin-bottom:16px}
+  .flex{display:flex}.gap8{gap:8px}.gap12{gap:12px}.gap16{gap:16px}
+  .items-center{align-items:center}.justify-between{justify-content:space-between}
+  .btn-outline{padding:8px 16px;background:white;border:2px solid var(--primary);color:var(--primary);border-radius:8px;font-size:.8rem;font-weight:600;cursor:pointer}
+  .btn-outline:hover{background:#EEF5FC}
+  .btn-sm{padding:6px 14px;background:var(--accent);color:white;border:none;border-radius:7px;font-size:.78rem;font-weight:600;cursor:pointer}
+  .section-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+  .section-title{font-size:1rem;font-weight:700}
+  .see-all{font-size:.8rem;color:var(--primary);cursor:pointer;font-weight:600}
+  .success-screen{text-align:center;padding:40px 20px}
+  .success-icon{font-size:4rem;margin-bottom:16px}
+  .success-title{font-size:1.3rem;font-weight:700;color:var(--success);margin-bottom:8px}
+  .success-body{font-size:.875rem;color:var(--muted);margin-bottom:24px}
+  .highlight-box{background:#EEF5FC;border-radius:10px;padding:14px 16px;border-left:4px solid var(--primary)}
+  .highlight-box .hb-label{font-size:.75rem;color:var(--muted);font-weight:600}
+  .highlight-box .hb-val{font-size:1.1rem;font-weight:800;color:var(--primary);margin-top:2px}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="login" class="screen active">
+  <div class="login-card">
+    <div class="logo-big">Med<span>Sync</span></div>
+    <div class="tagline">Gestión inteligente de citas médicas</div>
+    <div class="form-group">
+      <label>Correo electrónico</label>
+      <input type="email" value="demo@medsync.ec">
+    </div>
+    <div class="form-group">
+      <label>Contraseña</label>
+      <input type="password" value="••••••••">
+    </div>
+    <p style="font-size:.8rem;color:var(--muted);margin-bottom:12px;text-align:left;font-weight:600;">Ingresar como:</p>
+    <div class="role-grid">
+      <div class="role-btn selected" onclick="selectRole(this,'Paciente')"><span class="icon">🧑‍⚕️</span><span class="label">Paciente</span></div>
+      <div class="role-btn" onclick="selectRole(this,'Médico')"><span class="icon">👨‍⚕️</span><span class="label">Médico</span></div>
+      <div class="role-btn" onclick="selectRole(this,'Coordinador')"><span class="icon">🔬</span><span class="label">Coordinador</span></div>
+      <div class="role-btn" onclick="selectRole(this,'Administrador')"><span class="icon">📊</span><span class="label">Administrador</span></div>
+    </div>
+    <button class="btn-primary" onclick="doLogin()">Ingresar a MedSync</button>
+    <p style="font-size:.75rem;color:var(--muted);margin-top:12px;">¿No tienes cuenta? <span style="color:var(--primary);cursor:pointer;font-weight:600;">Regístrate gratis</span></p>
+  </div>
+</div>
+
+<!-- PATIENT APP -->
+<div id="app-paciente" class="screen">
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="sidebar-logo"><div class="logo">Med<span>Sync</span></div></div>
+      <div class="sidebar-user"><div class="name">Julián Mora</div><div class="role">Paciente</div></div>
+      <div class="nav-section">
+        <div class="nav-label">Principal</div>
+        <div class="nav-item active" onclick="showView('pat','home',this)"><span class="ni">🏠</span> Inicio</div>
+        <div class="nav-item" onclick="showView('pat','search',this)"><span class="ni">🔍</span> Buscar Cita</div>
+        <div class="nav-item" onclick="showView('pat','appointments',this)"><span class="ni">📅</span> Mis Citas</div>
+        <div class="nav-item" onclick="showView('pat','history',this)"><span class="ni">📋</span> Historial Médico</div>
+        <div class="nav-label">Más</div>
+        <div class="nav-item" onclick="showView('pat','notifications',this)"><span class="ni">🔔</span> Notificaciones <span style="margin-left:auto;background:var(--danger);color:white;font-size:.65rem;padding:1px 6px;border-radius:10px;font-weight:700;">3</span></div>
+        <div class="nav-item" onclick="showView('pat','rating',this)"><span class="ni">⭐</span> Valorar Atención</div>
+      </div>
+      <div class="sidebar-bottom"><button class="logout-btn" onclick="goLogin()">↩ Cerrar sesión</button></div>
+    </aside>
+    <main class="main-area">
+
+      <!-- HOME -->
+      <div id="pat-home" class="pat-view">
+        <div class="topbar">
+          <div><div class="page-title">Bienvenido, Julián 👋</div><div class="page-subtitle">Miércoles, 25 de junio de 2026</div></div>
+          <div class="notif-btn" onclick="showView('pat','notifications',null)">🔔<span class="badge">3</span></div>
+        </div>
+        <div class="search-hero">
+          <h2>¿Necesitas una cita médica?</h2>
+          <p>Encuentra disponibilidad en tiempo real y agenda en segundos</p>
+          <div class="search-bar">
+            <input class="search-input" placeholder="Especialidad o médico..." type="text">
+            <select class="search-select"><option>Cualquier zona</option><option>Norte de Quito</option><option>Cumbayá</option></select>
+            <button class="btn-search" onclick="showView('pat','search',null)">🔍 Buscar</button>
+          </div>
+        </div>
+        <div class="grid-4 mb16">
+          <div class="stat-card"><div class="stat-icon">📅</div><div class="stat-val">2</div><div class="stat-lbl">Citas próximas</div></div>
+          <div class="stat-card"><div class="stat-icon">✅</div><div class="stat-val">8</div><div class="stat-lbl">Citas realizadas</div></div>
+          <div class="stat-card"><div class="stat-icon">⏱️</div><div class="stat-val">12 min</div><div class="stat-lbl">Espera promedio</div></div>
+          <div class="stat-card"><div class="stat-icon">🏥</div><div class="stat-val">3</div><div class="stat-lbl">Centros cercanos</div></div>
+        </div>
+        <div class="grid-2 mt16">
+          <div class="card">
+            <div class="section-header"><div class="section-title">Próximas Citas</div><span class="see-all" onclick="showView('pat','appointments',null)">Ver todas</span></div>
+            <div style="display:flex;flex-direction:column;gap:10px;">
+              <div style="background:var(--bg);border-radius:10px;padding:12px;display:flex;gap:12px;align-items:center;">
+                <div style="background:var(--primary);color:white;border-radius:8px;padding:8px 10px;text-align:center;min-width:48px;"><div style="font-size:.7rem;">JUN</div><div style="font-size:1.2rem;font-weight:800;line-height:1;">26</div></div>
+                <div><div style="font-weight:700;font-size:.9rem;">Dr. Martínez – Gastroenterología</div><div style="font-size:.78rem;color:var(--muted);">10:30 AM · Clínica del Sol, Cumbayá</div></div>
+                <span class="status-badge badge-green" style="margin-left:auto;">Confirmada</span>
+              </div>
+              <div style="background:var(--bg);border-radius:10px;padding:12px;display:flex;gap:12px;align-items:center;">
+                <div style="background:var(--accent);color:white;border-radius:8px;padding:8px 10px;text-align:center;min-width:48px;"><div style="font-size:.7rem;">JUL</div><div style="font-size:1.2rem;font-weight:800;line-height:1;">3</div></div>
+                <div><div style="font-weight:700;font-size:.9rem;">Dra. Quiñonez – Medicina General</div><div style="font-size:.78rem;color:var(--muted);">09:00 AM · Hospital Metropolitano</div></div>
+                <span class="status-badge badge-blue" style="margin-left:auto;">Pendiente</span>
+              </div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="section-header"><div class="section-title">Centros Recomendados</div><span class="see-all">Ver mapa</span></div>
+            <div class="map-placeholder">🗺️<div class="map-pin" style="top:30%;left:35%;">📍</div><div class="map-pin" style="top:55%;left:60%;">📍</div><div class="map-pin" style="top:40%;left:70%;">📍</div></div>
+            <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;">
+              <div style="flex:1;background:var(--bg);border-radius:8px;padding:8px 10px;"><div style="font-size:.78rem;font-weight:700;">Clínica del Sol</div><div style="font-size:.7rem;color:var(--muted);">⏱ 8 min</div><div class="sat-bar mt8"><div class="sat-fill" style="width:25%;background:var(--success);"></div></div></div>
+              <div style="flex:1;background:var(--bg);border-radius:8px;padding:8px 10px;"><div style="font-size:.78rem;font-weight:700;">H. Metropolitano</div><div style="font-size:.7rem;color:var(--muted);">⏱ 22 min</div><div class="sat-bar mt8"><div class="sat-fill" style="width:60%;background:var(--warning);"></div></div></div>
+              <div style="flex:1;background:var(--bg);border-radius:8px;padding:8px 10px;"><div style="font-size:.78rem;font-weight:700;">Clínica Guayaquil</div><div style="font-size:.7rem;color:var(--muted);">⏱ 45 min</div><div class="sat-bar mt8"><div class="sat-fill" style="width:85%;background:var(--danger);"></div></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SEARCH -->
+      <div id="pat-search" class="pat-view" style="display:none;">
+        <div class="topbar"><div><div class="page-title">Buscar Cita Médica</div><div class="page-subtitle">Disponibilidad en tiempo real</div></div></div>
+        <div class="search-hero">
+          <h2>¿Qué especialidad necesitas?</h2>
+          <p>Filtra por médico, fecha o nivel de saturación</p>
+          <div class="search-bar">
+            <input class="search-input" value="Gastroenterología" type="text">
+            <select class="search-select"><option>Norte de Quito</option><option>Cumbayá</option><option>Sur</option></select>
+            <select class="search-select"><option>Esta semana</option><option>Este mes</option></select>
+            <button class="btn-search">🔍 Buscar</button>
+          </div>
+        </div>
+        <div class="flex gap8 mb16" style="flex-wrap:wrap;">
+          <span style="font-size:.8rem;color:var(--muted);align-self:center;">Ordenar por:</span>
+          <button class="btn-outline" style="font-size:.78rem;padding:6px 12px;background:#EEF5FC;">Menor espera</button>
+          <button class="btn-outline" style="font-size:.78rem;padding:6px 12px;">Mejor valorado</button>
+          <button class="btn-outline" style="font-size:.78rem;padding:6px 12px;">Disponible hoy</button>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:12px;">
+          <div class="doctor-card" onclick="openBooking('Dr. Carlos Martínez','Gastroenterólogo','Clínica del Sol · Cumbayá',25)">
+            <div class="doctor-avatar">👨‍⚕️</div>
+            <div class="doctor-info">
+              <div class="flex justify-between items-center"><div class="doctor-name">Dr. Carlos Martínez</div><span class="meta-chip chip-green">🟢 Baja saturación</span></div>
+              <div class="doctor-spec">Gastroenterólogo · Clínica del Sol, Cumbayá</div>
+              <div class="doctor-meta"><span class="meta-chip chip-blue">⏱ 8 min espera</span><span class="meta-chip chip-blue">⭐ 4.9</span><span class="meta-chip chip-green">Disponible hoy</span><span class="meta-chip chip-blue">💰 $45</span></div>
+              <div class="sat-bar mt8"><div class="sat-fill" style="width:25%;background:var(--success);"></div></div>
+              <button class="btn-book" onclick="event.stopPropagation();openBooking('Dr. Carlos Martínez','Gastroenterólogo','Clínica del Sol · Cumbayá',25)">Agendar cita →</button>
+            </div>
+          </div>
+          <div class="doctor-card" onclick="openBooking('Dra. Paola Herrera','Gastroenteróloga','Hospital Metropolitano · Norte',60)">
+            <div class="doctor-avatar">👩‍⚕️</div>
+            <div class="doctor-info">
+              <div class="flex justify-between items-center"><div class="doctor-name">Dra. Paola Herrera</div><span class="meta-chip chip-yellow">🟡 Saturación media</span></div>
+              <div class="doctor-spec">Gastroenteróloga · Hospital Metropolitano, Norte</div>
+              <div class="doctor-meta"><span class="meta-chip chip-blue">⏱ 22 min espera</span><span class="meta-chip chip-blue">⭐ 4.7</span><span class="meta-chip chip-yellow">Próximo: 14:30</span><span class="meta-chip chip-blue">💰 $55</span></div>
+              <div class="sat-bar mt8"><div class="sat-fill" style="width:60%;background:var(--warning);"></div></div>
+              <button class="btn-book" onclick="event.stopPropagation();openBooking('Dra. Paola Herrera','Gastroenteróloga','Hospital Metropolitano · Norte',60)">Agendar cita →</button>
+            </div>
+          </div>
+          <div class="doctor-card">
+            <div class="doctor-avatar">👨‍⚕️</div>
+            <div class="doctor-info">
+              <div class="flex justify-between items-center"><div class="doctor-name">Dr. Roberto Andrade</div><span class="meta-chip chip-red">🔴 Alta saturación</span></div>
+              <div class="doctor-spec">Gastroenterólogo · Clínica Guayaquil, Sur</div>
+              <div class="doctor-meta"><span class="meta-chip chip-blue">⏱ 45 min espera</span><span class="meta-chip chip-blue">⭐ 4.5</span><span class="meta-chip chip-red">Sin cupos hoy</span><span class="meta-chip chip-blue">💰 $40</span></div>
+              <div class="sat-bar mt8"><div class="sat-fill" style="width:85%;background:var(--danger);"></div></div>
+              <button class="btn-book" onclick="openBooking('Dr. Roberto Andrade','Gastroenterólogo','Clínica Guayaquil · Sur',85)">Ver disponibilidad →</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- APPOINTMENTS -->
+      <div id="pat-appointments" class="pat-view" style="display:none;">
+        <div class="topbar"><div><div class="page-title">Mis Citas</div><div class="page-subtitle">Gestiona y reprograma tus turnos</div></div><button class="btn-outline" onclick="showView('pat','search',null)">+ Nueva Cita</button></div>
+        <div class="card">
+          <div class="flex gap8 mb16">
+            <button class="btn-outline" style="font-size:.78rem;padding:6px 14px;background:#EEF5FC;">Próximas</button>
+            <button class="btn-outline" style="font-size:.78rem;padding:6px 14px;">Pasadas</button>
+            <button class="btn-outline" style="font-size:.78rem;padding:6px 14px;">Canceladas</button>
+          </div>
+          <table>
+            <thead><tr><th>Médico / Especialidad</th><th>Centro de Salud</th><th>Fecha y Hora</th><th>Estado</th><th>Acciones</th></tr></thead>
+            <tbody>
+              <tr><td><div style="font-weight:700;">Dr. Carlos Martínez</div><div style="font-size:.75rem;color:var(--muted);">Gastroenterología</div></td><td>Clínica del Sol, Cumbayá</td><td>26 Jun · 10:30 AM</td><td><span class="status-badge badge-green">Confirmada</span></td><td><div class="flex gap8"><button class="btn-sm">Reprogramar</button><button style="padding:5px 10px;font-size:.75rem;border:2px solid var(--danger);color:var(--danger);background:white;border-radius:7px;cursor:pointer;">Cancelar</button></div></td></tr>
+              <tr><td><div style="font-weight:700;">Dra. Quiñonez</div><div style="font-size:.75rem;color:var(--muted);">Medicina General</div></td><td>Hospital Metropolitano</td><td>3 Jul · 09:00 AM</td><td><span class="status-badge badge-blue">Pendiente</span></td><td><div class="flex gap8"><button class="btn-sm">Reprogramar</button><button style="padding:5px 10px;font-size:.75rem;border:2px solid var(--danger);color:var(--danger);background:white;border-radius:7px;cursor:pointer;">Cancelar</button></div></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- HISTORY -->
+      <div id="pat-history" class="pat-view" style="display:none;">
+        <div class="topbar"><div><div class="page-title">Historial Médico de Citas</div><div class="page-subtitle">Registro completo de atenciones</div></div></div>
+        <div class="card">
+          <table>
+            <thead><tr><th>Médico / Especialidad</th><th>Centro</th><th>Fecha</th><th>Estado</th><th>Valoración</th></tr></thead>
+            <tbody>
+              <tr><td><strong>Dr. Sánchez – Gastroenterología</strong></td><td>Clínica del Sol</td><td>10 May 2026</td><td><span class="status-badge badge-green">Atendido</span></td><td>⭐⭐⭐⭐⭐</td></tr>
+              <tr><td><strong>Dra. Quiñonez – Medicina General</strong></td><td>H. Metropolitano</td><td>2 Abr 2026</td><td><span class="status-badge badge-green">Atendido</span></td><td>⭐⭐⭐⭐</td></tr>
+              <tr><td><strong>Dr. Flores – Gastroenterología</strong></td><td>Clínica Guayaquil</td><td>15 Mar 2026</td><td><span class="status-badge badge-yellow">Cancelado</span></td><td>–</td></tr>
+              <tr><td><strong>Dr. Martínez – Gastroenterología</strong></td><td>Clínica del Sol</td><td>8 Feb 2026</td><td><span class="status-badge badge-green">Atendido</span></td><td>⭐⭐⭐⭐⭐</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- NOTIFICATIONS -->
+      <div id="pat-notifications" class="pat-view" style="display:none;">
+        <div class="topbar"><div><div class="page-title">Notificaciones</div><div class="page-subtitle">Recordatorios y avisos</div></div></div>
+        <div class="card">
+          <div class="notif-list">
+            <div class="notif-item"><div class="notif-icon ni-blue">📅</div><div class="notif-text"><div class="nt-title">Recordatorio de cita mañana</div><div class="nt-body">Tu cita con Dr. Carlos Martínez es mañana a las 10:30 AM en Clínica del Sol</div><div class="nt-time">Hace 2 horas</div></div></div>
+            <div class="notif-item"><div class="notif-icon ni-green">✅</div><div class="notif-text"><div class="nt-title">Cita confirmada</div><div class="nt-body">Tu cita del 3 de julio con Dra. Quiñonez ha sido confirmada</div><div class="nt-time">Hace 5 horas</div></div></div>
+            <div class="notif-item"><div class="notif-icon ni-yellow">⚡</div><div class="notif-text"><div class="nt-title">Recomendación disponible</div><div class="nt-body">Hay 3 turnos libres en Clínica del Sol (8 min espera) para Gastroenterología</div><div class="nt-time">Hace 1 día</div></div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- RATING -->
+      <div id="pat-rating" class="pat-view" style="display:none;">
+        <div class="topbar"><div><div class="page-title">Valorar Atención</div><div class="page-subtitle">Tu opinión mejora el servicio</div></div></div>
+        <div class="card" style="max-width:520px;">
+          <div style="text-align:center;padding:16px 0 24px;"><div style="font-size:2.5rem;margin-bottom:8px;">👨‍⚕️</div><div style="font-weight:700;font-size:1.1rem;">Dr. Sánchez</div><div style="font-size:.85rem;color:var(--muted);">Gastroenterología · Clínica del Sol · 10 May 2026</div></div>
+          <div class="section-label">Calificación general</div>
+          <div class="star-row" onclick="rateStar(event)"><span class="star lit" data-v="1">★</span><span class="star lit" data-v="2">★</span><span class="star lit" data-v="3">★</span><span class="star lit" data-v="4">★</span><span class="star" data-v="5">★</span></div>
+          <div class="section-label mt16">¿Cómo fue tu experiencia?</div>
+          <div class="flex gap8 mt8" style="flex-wrap:wrap;">
+            <button class="btn-outline" style="font-size:.75rem;padding:6px 12px;">😊 Puntual</button>
+            <button class="btn-outline" style="font-size:.75rem;padding:6px 12px;background:#EEF5FC;">👍 Buen trato</button>
+            <button class="btn-outline" style="font-size:.75rem;padding:6px 12px;">💬 Explicación clara</button>
+          </div>
+          <div class="section-label mt16">Comentario</div>
+          <textarea>Excelente atención, muy puntual y explicó todo con claridad.</textarea>
+          <button class="confirm-btn" onclick="alert('¡Gracias por tu valoración!')">Enviar valoración</button>
+        </div>
+      </div>
+
+    </main>
+  </div>
+</div>
+
+<!-- DOCTOR APP -->
+<div id="app-medico" class="screen">
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="sidebar-logo"><div class="logo">Med<span>Sync</span></div></div>
+      <div class="sidebar-user"><div class="name">Dra. Daniela Vargas</div><div class="role">Médico · Ginecología</div></div>
+      <div class="nav-section">
+        <div class="nav-label">Mi Agenda</div>
+        <div class="nav-item active" onclick="showView('doc','agenda',this)"><span class="ni">📆</span> Mi Agenda</div>
+        <div class="nav-item" onclick="showView('doc','pacientes',this)"><span class="ni">👥</span> Mis Pacientes</div>
+        <div class="nav-item" onclick="showView('doc','metricas',this)"><span class="ni">📊</span> Métricas</div>
+        <div class="nav-label">Avisos</div>
+        <div class="nav-item" onclick="showView('doc','notif',this)"><span class="ni">🔔</span> Notificaciones <span style="margin-left:auto;background:var(--danger);color:white;font-size:.65rem;padding:1px 6px;border-radius:10px;font-weight:700;">2</span></div>
+      </div>
+      <div class="sidebar-bottom"><button class="logout-btn" onclick="goLogin()">↩ Cerrar sesión</button></div>
+    </aside>
+    <main class="main-area">
+
+      <div id="doc-agenda" class="doc-view">
+        <div class="topbar"><div><div class="page-title">Mi Agenda</div><div class="page-subtitle">Miércoles 25 de junio · Clínica Privada Norte</div></div><div class="flex gap8"><button class="btn-outline">◀ Ayer</button><button class="btn-outline">Hoy</button><button class="btn-outline">Mañana ▶</button></div></div>
+        <div class="grid-4 mb16">
+          <div class="stat-card"><div class="stat-icon">📅</div><div class="stat-val">12</div><div class="stat-lbl">Citas hoy</div></div>
+          <div class="stat-card"><div class="stat-icon">✅</div><div class="stat-val">7</div><div class="stat-lbl">Atendidas</div></div>
+          <div class="stat-card"><div class="stat-icon">❌</div><div class="stat-val">1</div><div class="stat-lbl">No-shows</div></div>
+          <div class="stat-card"><div class="stat-icon">⏳</div><div class="stat-val">4</div><div class="stat-lbl">Pendientes</div></div>
+        </div>
+        <div class="card">
+          <div class="agenda-grid">
+            <div class="time-col">
+              <div class="time-mark">08:00</div><div class="time-mark">09:00</div>
+              <div class="time-mark" style="color:var(--danger);font-weight:700;">10:00 ▶</div>
+              <div class="time-mark">11:00</div><div class="time-mark">12:00</div>
+              <div class="time-mark">13:00</div><div class="time-mark">14:00</div>
+            </div>
+            <div class="slot-col">
+              <div class="agenda-slot"><div class="agenda-event"><div class="ev-name">María López</div><div class="ev-spec">Control prenatal · 30 min ✅</div></div></div>
+              <div class="agenda-slot"><div class="agenda-event"><div class="ev-name">Carmen Díaz</div><div class="ev-spec">Consulta ginecológica · 45 min ✅</div></div></div>
+              <div class="agenda-slot"><div class="agenda-event" style="border-left-color:var(--danger);background:linear-gradient(135deg,#dbeeff,#c8e4fc);"><div class="ev-name" style="color:var(--primary);">⟶ Ana Torres (En curso)</div><div class="ev-spec">Ecografía pélvica · 45 min</div></div></div>
+              <div class="agenda-slot"><div class="agenda-event"><div class="ev-name">Sofía Mendez</div><div class="ev-spec">Primera consulta · 60 min</div></div></div>
+              <div class="agenda-slot"><div class="agenda-event free"><div class="ev-name" style="color:var(--muted);">— Almuerzo —</div><div class="ev-spec" style="color:var(--muted);">60 min libre</div></div></div>
+              <div class="agenda-slot"><div class="agenda-event"><div class="ev-name">Valentina Ruiz</div><div class="ev-spec">Control ginecológico · 30 min</div></div></div>
+              <div class="agenda-slot"><div class="agenda-event"><div class="ev-name">Lucía Paredes</div><div class="ev-spec">Control prenatal · 30 min</div></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="doc-pacientes" class="doc-view" style="display:none;">
+        <div class="topbar"><div><div class="page-title">Mis Pacientes</div><div class="page-subtitle">Historial y próximas citas</div></div></div>
+        <div class="card">
+          <div class="flex gap8 mb16"><input style="flex:1;padding:9px 14px;border:2px solid var(--border);border-radius:8px;font-size:.875rem;outline:none;" placeholder="Buscar paciente..."></div>
+          <table>
+            <thead><tr><th>Paciente</th><th>Última cita</th><th>Próxima cita</th><th>Total citas</th><th>Estado</th></tr></thead>
+            <tbody>
+              <tr><td><div style="font-weight:700;">María López</div><div style="font-size:.75rem;color:var(--muted);">31 años</div></td><td>18 Jun 2026</td><td>25 Jun 10:30</td><td>6</td><td><span class="status-badge badge-green">Activa</span></td></tr>
+              <tr><td><div style="font-weight:700;">Carmen Díaz</div><div style="font-size:.75rem;color:var(--muted);">28 años</div></td><td>25 Jun 2026</td><td>–</td><td>3</td><td><span class="status-badge badge-blue">Reciente</span></td></tr>
+              <tr><td><div style="font-weight:700;">Sofía Mendez</div><div style="font-size:.75rem;color:var(--muted);">45 años</div></td><td>10 May 2026</td><td>25 Jun 11:30</td><td>1</td><td><span class="status-badge badge-yellow">Nueva</span></td></tr>
+              <tr><td><div style="font-weight:700;">Valentina Ruiz</div><div style="font-size:.75rem;color:var(--muted);">25 años</div></td><td>15 Abr 2026</td><td>25 Jun 14:00</td><td>8</td><td><span class="status-badge badge-green">Activa</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div id="doc-metricas" class="doc-view" style="display:none;">
+        <div class="topbar"><div><div class="page-title">Mis Métricas</div><div class="page-subtitle">Rendimiento – Junio 2026</div></div></div>
+        <div class="grid-4 mb16">
+          <div class="stat-card"><div class="stat-icon">📅</div><div class="stat-val">87</div><div class="stat-lbl">Citas este mes</div></div>
+          <div class="stat-card"><div class="stat-icon">✅</div><div class="stat-val">91%</div><div class="stat-lbl">Tasa asistencia</div></div>
+          <div class="stat-card"><div class="stat-icon">❌</div><div class="stat-val">8</div><div class="stat-lbl">No-shows</div></div>
+          <div class="stat-card"><div class="stat-icon">⭐</div><div class="stat-val">4.9</div><div class="stat-lbl">Valoración media</div></div>
+        </div>
+        <div class="grid-2">
+          <div class="card">
+            <div class="section-title mb8">Citas por día (última semana)</div>
+            <div class="chart-wrap"><div class="chart-bar-wrap">
+              <div class="chart-bar" style="height:60%;background:var(--primary);"><span class="bar-val">11</span><span class="bar-label">Lun</span></div>
+              <div class="chart-bar" style="height:75%;background:var(--primary);"><span class="bar-val">14</span><span class="bar-label">Mar</span></div>
+              <div class="chart-bar" style="height:90%;background:var(--accent);"><span class="bar-val">17</span><span class="bar-label">Hoy</span></div>
+              <div class="chart-bar" style="height:55%;background:#dde4ee;"><span class="bar-val">~10</span><span class="bar-label">Jue</span></div>
+              <div class="chart-bar" style="height:65%;background:#dde4ee;"><span class="bar-val">~12</span><span class="bar-label">Vie</span></div>
+            </div></div>
+          </div>
+          <div class="card">
+            <div class="section-title mb8">No-shows por semana</div>
+            <div class="chart-wrap"><div class="chart-bar-wrap">
+              <div class="chart-bar" style="height:65%;background:var(--danger);"><span class="bar-val">15%</span><span class="bar-label">S1</span></div>
+              <div class="chart-bar" style="height:45%;background:var(--warning);"><span class="bar-val">11%</span><span class="bar-label">S2</span></div>
+              <div class="chart-bar" style="height:28%;background:var(--warning);"><span class="bar-val">7%</span><span class="bar-label">S3</span></div>
+              <div class="chart-bar" style="height:14%;background:var(--success);"><span class="bar-val">4%</span><span class="bar-label">S4</span></div>
+            </div></div>
+            <div class="highlight-box mt12"><div class="hb-label">📉 Impacto recordatorios</div><div class="hb-val">–73% no-shows</div></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="doc-notif" class="doc-view" style="display:none;">
+        <div class="topbar"><div><div class="page-title">Notificaciones</div></div></div>
+        <div class="card">
+          <div class="notif-list">
+            <div class="notif-item"><div class="notif-icon ni-yellow">⚠️</div><div class="notif-text"><div class="nt-title">Posible no-show detectado</div><div class="nt-body">Sofía Mendez (11:30 AM) no ha confirmado. Recordatorio automático enviado.</div><div class="nt-time">Hace 30 min</div></div></div>
+            <div class="notif-item"><div class="notif-icon ni-blue">📅</div><div class="notif-text"><div class="nt-title">Nueva cita agendada</div><div class="nt-body">Lucía Paredes agendó una cita para el 26 Jun a las 09:00 AM</div><div class="nt-time">Hace 2 horas</div></div></div>
+          </div>
+        </div>
+      </div>
+
+    </main>
+  </div>
+</div>
+
+<!-- ADMIN APP -->
+<div id="app-admin" class="screen">
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="sidebar-logo"><div class="logo">Med<span>Sync</span></div></div>
+      <div class="sidebar-user"><div class="name">Ana Rodríguez</div><div class="role">Gerente Hospitalaria</div></div>
+      <div class="nav-section">
+        <div class="nav-label">Gestión</div>
+        <div class="nav-item active" onclick="showView('admin','dashboard',this)"><span class="ni">📊</span> Dashboard</div>
+        <div class="nav-item" onclick="showView('admin','servicios',this)"><span class="ni">🏥</span> Servicios</div>
+        <div class="nav-item" onclick="showView('admin','prediccion',this)"><span class="ni">🔮</span> Predicción IA</div>
+        <div class="nav-item" onclick="showView('admin','reportes',this)"><span class="ni">📄</span> Reportes</div>
+        <div class="nav-label">Julián · Radiología</div>
+        <div class="nav-item" onclick="showView('admin','radiologia',this)"><span class="ni">🔬</span> Agenda Radiología</div>
+      </div>
+      <div class="sidebar-bottom"><button class="logout-btn" onclick="goLogin()">↩ Cerrar sesión</button></div>
+    </aside>
+    <main class="main-area">
+
+      <div id="admin-dashboard" class="admin-view">
+        <div class="topbar"><div><div class="page-title">Dashboard Operacional</div><div class="page-subtitle">Hospital Metropolitano · Tiempo real</div></div><div class="flex gap8"><button class="btn-outline">📥 Exportar</button><button class="btn-sm">↻ Actualizar</button></div></div>
+        <div class="grid-4 mb16">
+          <div class="stat-card"><div class="stat-icon">🏥</div><div class="stat-val">342</div><div class="stat-lbl">Citas hoy</div></div>
+          <div class="stat-card"><div class="stat-icon">⏱️</div><div class="stat-val">18 min</div><div class="stat-lbl">Espera promedio</div></div>
+          <div class="stat-card"><div class="stat-icon">📉</div><div class="stat-val" style="color:var(--success);">8.2%</div><div class="stat-lbl">Tasa no-show</div></div>
+          <div class="stat-card"><div class="stat-icon">🩺</div><div class="stat-val">47</div><div class="stat-lbl">Médicos activos</div></div>
+        </div>
+        <div class="grid-2 mb16">
+          <div class="card">
+            <div class="section-title mb8">Saturación por servicio</div>
+            <div style="display:flex;flex-direction:column;gap:10px;margin-top:8px;">
+              <div><div class="flex justify-between mb8" style="font-size:.82rem;"><span>Urgencias</span><span style="color:var(--danger);font-weight:700;">88%</span></div><div class="sat-bar"><div class="sat-fill" style="width:88%;background:var(--danger);"></div></div></div>
+              <div><div class="flex justify-between mb8" style="font-size:.82rem;"><span>Ginecología</span><span style="color:var(--warning);font-weight:700;">62%</span></div><div class="sat-bar"><div class="sat-fill" style="width:62%;background:var(--warning);"></div></div></div>
+              <div><div class="flex justify-between mb8" style="font-size:.82rem;"><span>Radiología</span><span style="color:var(--warning);font-weight:700;">55%</span></div><div class="sat-bar"><div class="sat-fill" style="width:55%;background:var(--warning);"></div></div></div>
+              <div><div class="flex justify-between mb8" style="font-size:.82rem;"><span>Gastroenterología</span><span style="color:var(--success);font-weight:700;">28%</span></div><div class="sat-bar"><div class="sat-fill" style="width:28%;background:var(--success);"></div></div></div>
+              <div><div class="flex justify-between mb8" style="font-size:.82rem;"><span>Terapia Física</span><span style="color:var(--success);font-weight:700;">40%</span></div><div class="sat-bar"><div class="sat-fill" style="width:40%;background:var(--success);"></div></div></div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="section-title mb8">Demanda diaria (esta semana)</div>
+            <div class="chart-wrap"><div class="chart-bar-wrap" style="height:120px;">
+              <div class="chart-bar" style="height:65%;background:var(--primary);"><span class="bar-val">220</span><span class="bar-label">Lun</span></div>
+              <div class="chart-bar" style="height:80%;background:var(--primary);"><span class="bar-val">270</span><span class="bar-label">Mar</span></div>
+              <div class="chart-bar" style="height:100%;background:var(--accent);"><span class="bar-val">342</span><span class="bar-label">Hoy</span></div>
+              <div class="chart-bar" style="height:70%;background:#dde4ee;"><span class="bar-val">~235</span><span class="bar-label">Jue</span></div>
+              <div class="chart-bar" style="height:60%;background:#dde4ee;"><span class="bar-val">~200</span><span class="bar-label">Vie</span></div>
+            </div></div>
+            <div class="highlight-box mt8"><div class="hb-label">🔮 Predicción IA</div><div class="hb-val">Pico mañana: ~285 citas</div></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="section-header"><div class="section-title">Alertas Operativas</div><span class="see-all">Ver todas</span></div>
+          <div style="display:flex;flex-direction:column;gap:8px;">
+            <div style="background:#FDEDEC;border-radius:8px;padding:12px 16px;border-left:4px solid var(--danger);display:flex;justify-content:space-between;align-items:center;"><div><div style="font-weight:700;font-size:.875rem;color:var(--danger);">🚨 Urgencias al 88% – Riesgo de colapso</div><div style="font-size:.78rem;color:var(--muted);">Habilitar sala auxiliar B · Capacidad: +15 pacientes</div></div><button class="btn-sm" style="background:var(--danger);">Tomar acción</button></div>
+            <div style="background:#FEF9E7;border-radius:8px;padding:12px 16px;border-left:4px solid var(--warning);display:flex;justify-content:space-between;align-items:center;"><div><div style="font-weight:700;font-size:.875rem;color:var(--warning);">⚠️ Pico en Ginecología (14:00–16:00)</div><div style="font-size:.78rem;color:var(--muted);">Redistribuir 8 pacientes a Clínica del Sol</div></div><button class="btn-sm" style="background:var(--warning);">Redistribuir</button></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="admin-servicios" class="admin-view" style="display:none;">
+        <div class="topbar"><div><div class="page-title">Servicios y Recursos</div><div class="page-subtitle">Capacidad operativa en tiempo real</div></div></div>
+        <div class="grid-3">
+          <div class="card"><div style="font-size:1.8rem;margin-bottom:8px;">🚨</div><div style="font-weight:700;margin-bottom:4px;">Urgencias</div><div style="font-size:.8rem;color:var(--muted);margin-bottom:12px;">18/20 camas · 4 médicos</div><div class="sat-bar"><div class="sat-fill" style="width:88%;background:var(--danger);"></div></div><div class="flex justify-between mt8" style="font-size:.75rem;color:var(--muted);"><span>88%</span><span style="color:var(--danger);font-weight:700;">⚠ Crítico</span></div></div>
+          <div class="card"><div style="font-size:1.8rem;margin-bottom:8px;">👩‍⚕️</div><div style="font-weight:700;margin-bottom:4px;">Ginecología</div><div style="font-size:.8rem;color:var(--muted);margin-bottom:12px;">26/40 citas · 3 médicos</div><div class="sat-bar"><div class="sat-fill" style="width:62%;background:var(--warning);"></div></div><div class="flex justify-between mt8" style="font-size:.75rem;color:var(--muted);"><span>62%</span><span style="color:var(--warning);font-weight:700;">Moderado</span></div></div>
+          <div class="card"><div style="font-size:1.8rem;margin-bottom:8px;">🔬</div><div style="font-weight:700;margin-bottom:4px;">Radiología</div><div style="font-size:.8rem;color:var(--muted);margin-bottom:12px;">3 equipos · 6 técnicos</div><div class="sat-bar"><div class="sat-fill" style="width:55%;background:var(--warning);"></div></div><div class="flex justify-between mt8" style="font-size:.75rem;color:var(--muted);"><span>55%</span><span style="color:var(--warning);font-weight:700;">Moderado</span></div></div>
+          <div class="card"><div style="font-size:1.8rem;margin-bottom:8px;">🏃</div><div style="font-weight:700;margin-bottom:4px;">Terapia Física</div><div style="font-size:.8rem;color:var(--muted);margin-bottom:12px;">8 terapeutas · 40 cupos</div><div class="sat-bar"><div class="sat-fill" style="width:40%;background:var(--success);"></div></div><div class="flex justify-between mt8" style="font-size:.75rem;color:var(--muted);"><span>40%</span><span style="color:var(--success);font-weight:700;">✓ Óptimo</span></div></div>
+          <div class="card"><div style="font-size:1.8rem;margin-bottom:8px;">🫁</div><div style="font-weight:700;margin-bottom:4px;">Gastroenterología</div><div style="font-size:.8rem;color:var(--muted);margin-bottom:12px;">5 médicos · 60 cupos</div><div class="sat-bar"><div class="sat-fill" style="width:28%;background:var(--success);"></div></div><div class="flex justify-between mt8" style="font-size:.75rem;color:var(--muted);"><span>28%</span><span style="color:var(--success);font-weight:700;">✓ Óptimo</span></div></div>
+          <div class="card"><div style="font-size:1.8rem;margin-bottom:8px;">💊</div><div style="font-weight:700;margin-bottom:4px;">Medicina General</div><div style="font-size:.8rem;color:var(--muted);margin-bottom:12px;">6 médicos · 80 cupos</div><div class="sat-bar"><div class="sat-fill" style="width:48%;background:var(--success);"></div></div><div class="flex justify-between mt8" style="font-size:.75rem;color:var(--muted);"><span>48%</span><span style="color:var(--success);font-weight:700;">✓ Óptimo</span></div></div>
+        </div>
+      </div>
+
+      <div id="admin-prediccion" class="admin-view" style="display:none;">
+        <div class="topbar"><div><div class="page-title">Predicción de Demanda</div><div class="page-subtitle">Modelo de IA · Próximas 4 semanas</div></div></div>
+        <div class="card mb16">
+          <div class="section-title mb8">Proyección de citas por semana</div>
+          <div class="chart-wrap" style="padding-bottom:28px;"><div class="chart-bar-wrap" style="height:140px;">
+            <div class="chart-bar" style="height:65%;background:var(--primary);"><span class="bar-val">1,540</span><span class="bar-label">S.Actual</span></div>
+            <div class="chart-bar" style="height:78%;background:#5b9bd5;opacity:.85;"><span class="bar-val">1,850</span><span class="bar-label">S+1</span></div>
+            <div class="chart-bar" style="height:90%;background:#5b9bd5;opacity:.7;"><span class="bar-val">2,130</span><span class="bar-label">S+2</span></div>
+            <div class="chart-bar" style="height:85%;background:#5b9bd5;opacity:.55;"><span class="bar-val">2,010</span><span class="bar-label">S+3</span></div>
+          </div></div>
+        </div>
+        <div class="grid-2">
+          <div class="card"><div class="section-title mb8">🏖 Factores de riesgo</div>
+            <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px;">
+              <div style="background:#FDEDEC;border-radius:8px;padding:10px 12px;border-left:3px solid var(--danger);font-size:.82rem;"><strong>Feriado 10 Jul</strong> — Pico post-feriado: +35% el 11 Jul</div>
+              <div style="background:#FEF9E7;border-radius:8px;padding:10px 12px;border-left:3px solid var(--warning);font-size:.82rem;"><strong>Temporada gripal</strong> — Medicina General: +22%</div>
+              <div style="background:#E8F8F2;border-radius:8px;padding:10px 12px;border-left:3px solid var(--success);font-size:.82rem;"><strong>Terapia Física</strong> — Demanda estable hasta S+4</div>
+            </div>
+          </div>
+          <div class="card"><div class="section-title mb8">💡 Recomendaciones IA</div>
+            <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px;">
+              <div style="background:#EEF5FC;border-radius:8px;padding:10px 12px;font-size:.82rem;"><strong>Urgencias:</strong> Activar sala B para semana S+1</div>
+              <div style="background:#EEF5FC;border-radius:8px;padding:10px 12px;font-size:.82rem;"><strong>Ginecología:</strong> Redistribuir 15% de citas electivas</div>
+              <div style="background:#EEF5FC;border-radius:8px;padding:10px 12px;font-size:.82rem;"><strong>Medicina Gral.:</strong> Contratar 2 médicos temporales S+2</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="admin-reportes" class="admin-view" style="display:none;">
+        <div class="topbar"><div><div class="page-title">Reportes</div><div class="page-subtitle">Generación y exportación de análisis</div></div><button class="btn-sm">📥 Exportar CSV</button></div>
+        <div class="card">
+          <div class="flex gap8 mb16">
+            <select class="search-select" style="border:2px solid var(--border);border-radius:8px;"><option>Junio 2026</option><option>Mayo 2026</option></select>
+            <select class="search-select" style="border:2px solid var(--border);border-radius:8px;"><option>Todos los servicios</option><option>Urgencias</option><option>Ginecología</option></select>
+            <button class="btn-sm">Generar</button>
+          </div>
+          <table>
+            <thead><tr><th>Servicio</th><th>Citas totales</th><th>Atendidas</th><th>No-shows</th><th>Espera prom.</th><th>Satisfacción</th></tr></thead>
+            <tbody>
+              <tr><td><strong>Urgencias</strong></td><td>1,240</td><td>1,108</td><td><span style="color:var(--danger);font-weight:700;">132 (10.6%)</span></td><td>35 min</td><td>⭐ 3.8</td></tr>
+              <tr><td><strong>Ginecología</strong></td><td>870</td><td>810</td><td>60 (6.9%)</td><td>18 min</td><td>⭐ 4.7</td></tr>
+              <tr><td><strong>Radiología</strong></td><td>640</td><td>605</td><td>35 (5.5%)</td><td>12 min</td><td>⭐ 4.5</td></tr>
+              <tr><td><strong>Terapia Física</strong></td><td>980</td><td>890</td><td>90 (9.2%)</td><td>8 min</td><td>⭐ 4.6</td></tr>
+              <tr><td><strong>Gastroenterología</strong></td><td>430</td><td>418</td><td>12 (2.8%)</td><td>10 min</td><td>⭐ 4.9</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div id="admin-radiologia" class="admin-view" style="display:none;">
+        <div class="topbar"><div><div class="page-title">Servicio de Radiología e Imagen</div><div class="page-subtitle">Julián – Coordinador · 25 Jun 2026</div></div></div>
+        <div class="grid-4 mb16">
+          <div class="stat-card"><div class="stat-icon">🔬</div><div class="stat-val">3</div><div class="stat-lbl">Equipos activos</div></div>
+          <div class="stat-card"><div class="stat-icon">📅</div><div class="stat-val">24</div><div class="stat-lbl">Estudios hoy</div></div>
+          <div class="stat-card"><div class="stat-icon">⚠️</div><div class="stat-val">2</div><div class="stat-lbl">Sin preparación</div></div>
+          <div class="stat-card"><div class="stat-icon">⏱️</div><div class="stat-val">12 min</div><div class="stat-lbl">Espera promedio</div></div>
+        </div>
+        <div class="grid-2">
+          <div class="card">
+            <div class="section-title mb8">Estado de equipos</div>
+            <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px;">
+              <div style="background:var(--bg);border-radius:10px;padding:12px;display:flex;justify-content:space-between;align-items:center;"><div><div style="font-weight:700;font-size:.9rem;">🏥 Tomógrafo 1</div><div style="font-size:.78rem;color:var(--muted);">Sala A</div></div><span class="status-badge badge-yellow">En uso (50 min)</span></div>
+              <div style="background:var(--bg);border-radius:10px;padding:12px;display:flex;justify-content:space-between;align-items:center;"><div><div style="font-weight:700;font-size:.9rem;">📡 Rayos X 1</div><div style="font-size:.78rem;color:var(--muted);">Sala B</div></div><span class="status-badge badge-green">Libre</span></div>
+              <div style="background:var(--bg);border-radius:10px;padding:12px;display:flex;justify-content:space-between;align-items:center;"><div><div style="font-weight:700;font-size:.9rem;">🔊 Ecógrafo 1</div><div style="font-size:.78rem;color:var(--muted);">Sala C</div></div><span class="status-badge badge-blue">Próximo: 11:00</span></div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="section-title mb8">Próximos estudios</div>
+            <table>
+              <thead><tr><th>Paciente</th><th>Tipo</th><th>Hora</th><th>Preparación</th></tr></thead>
+              <tbody>
+                <tr><td>María López</td><td>Tomografía</td><td>10:30</td><td><span class="status-badge badge-green">OK</span></td></tr>
+                <tr><td>Pedro Vásquez</td><td>Rayos X</td><td>10:45</td><td><span class="status-badge badge-green">OK</span></td></tr>
+                <tr><td>Rosa Camacho</td><td>Ecografía</td><td>11:00</td><td><span class="status-badge badge-yellow">Pendiente</span></td></tr>
+                <tr><td>Luis Torres</td><td>Tomografía</td><td>11:30</td><td><span class="status-badge badge-red">Sin ayuno ⚠</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+    </main>
+  </div>
+</div>
+
+<!-- COORDINATOR APP -->
+<div id="app-coordinador" class="screen">
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="sidebar-logo"><div class="logo">Med<span>Sync</span></div></div>
+      <div class="sidebar-user"><div class="name">Verónica Salazar</div><div class="role">Coordinadora – Terapia Física</div></div>
+      <div class="nav-section">
+        <div class="nav-label">Servicio</div>
+        <div class="nav-item active" onclick="showView('coord','agenda',this)"><span class="ni">📆</span> Agenda del Servicio</div>
+        <div class="nav-item" onclick="showView('coord','asistencia',this)"><span class="ni">✅</span> Control Asistencia</div>
+        <div class="nav-item" onclick="showView('coord','estadisticas',this)"><span class="ni">📊</span> Estadísticas</div>
+      </div>
+      <div class="sidebar-bottom"><button class="logout-btn" onclick="goLogin()">↩ Cerrar sesión</button></div>
+    </aside>
+    <main class="main-area">
+
+      <div id="coord-agenda" class="coord-view">
+        <div class="topbar"><div><div class="page-title">Agenda Terapia Física</div><div class="page-subtitle">8 terapeutas · 25 Jun 2026</div></div><button class="btn-sm">+ Nuevo turno</button></div>
+        <div class="grid-4 mb16">
+          <div class="stat-card"><div class="stat-icon">📅</div><div class="stat-val">38</div><div class="stat-lbl">Sesiones hoy</div></div>
+          <div class="stat-card"><div class="stat-icon">✅</div><div class="stat-val">22</div><div class="stat-lbl">Completadas</div></div>
+          <div class="stat-card"><div class="stat-icon">❌</div><div class="stat-val">4</div><div class="stat-lbl">Ausentismos</div></div>
+          <div class="stat-card"><div class="stat-icon">⏳</div><div class="stat-val">12</div><div class="stat-lbl">Pendientes</div></div>
+        </div>
+        <div class="card">
+          <table>
+            <thead><tr><th>Paciente</th><th>Terapeuta</th><th>Tipo sesión</th><th>Hora</th><th>Estado</th><th>Asistencia</th></tr></thead>
+            <tbody>
+              <tr><td><strong>Carlos Mejía</strong><div style="font-size:.72rem;color:var(--muted);">Sesión 8/12</div></td><td>Lic. Romero</td><td>Rehabilitación lumbar</td><td>09:00</td><td><span class="status-badge badge-green">Atendido</span></td><td><button class="btn-sm" style="background:var(--success);">✓ Presente</button></td></tr>
+              <tr><td><strong>Luisa Fernández</strong><div style="font-size:.72rem;color:var(--muted);">Sesión 3/10</div></td><td>Lic. Castro</td><td>Terapia de hombro</td><td>09:30</td><td><span class="status-badge badge-red">Ausentismo</span></td><td><button class="btn-sm" style="background:var(--danger);">✗ Falta</button></td></tr>
+              <tr><td><strong>Miguel Torres</strong><div style="font-size:.72rem;color:var(--muted);">Sesión 5/8</div></td><td>Lic. Romero</td><td>Recuperación rodilla</td><td>10:00</td><td><span class="status-badge badge-blue">En curso</span></td><td><button class="btn-sm">Marcar</button></td></tr>
+              <tr><td><strong>Ana Castillo</strong><div style="font-size:.72rem;color:var(--muted);">Sesión 1/15</div></td><td>Lic. Vega</td><td>Post-quirúrgica</td><td>10:30</td><td><span class="status-badge badge-yellow">Pendiente</span></td><td><button class="btn-sm">Marcar</button></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div id="coord-asistencia" class="coord-view" style="display:none;">
+        <div class="topbar"><div><div class="page-title">Control de Asistencia</div><div class="page-subtitle">Adherencia terapéutica</div></div></div>
+        <div class="grid-2">
+          <div class="card">
+            <div class="section-title mb8">Adherencia por paciente (Junio)</div>
+            <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px;">
+              <div><div class="flex justify-between mb8" style="font-size:.82rem;"><span>Carlos Mejía</span><span style="font-weight:700;color:var(--success);">85%</span></div><div class="sat-bar"><div class="sat-fill" style="width:85%;background:var(--success);"></div></div></div>
+              <div><div class="flex justify-between mb8" style="font-size:.82rem;"><span>Luisa Fernández</span><span style="font-weight:700;color:var(--danger);">45%</span></div><div class="sat-bar"><div class="sat-fill" style="width:45%;background:var(--danger);"></div></div></div>
+              <div><div class="flex justify-between mb8" style="font-size:.82rem;"><span>Miguel Torres</span><span style="font-weight:700;color:var(--warning);">70%</span></div><div class="sat-bar"><div class="sat-fill" style="width:70%;background:var(--warning);"></div></div></div>
+              <div><div class="flex justify-between mb8" style="font-size:.82rem;"><span>Ana Castillo</span><span style="font-weight:700;color:var(--success);">92%</span></div><div class="sat-bar"><div class="sat-fill" style="width:92%;background:var(--success);"></div></div></div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="section-title mb8">Resumen del mes</div>
+            <div style="display:flex;flex-direction:column;gap:10px;margin-top:12px;">
+              <div class="highlight-box"><div class="hb-label">Sesiones programadas</div><div class="hb-val">980</div></div>
+              <div class="highlight-box" style="background:#E8F8F2;border-left-color:var(--success);"><div class="hb-label">Sesiones completadas</div><div class="hb-val" style="color:var(--success);">890 (90.8%)</div></div>
+              <div class="highlight-box" style="background:#FDEDEC;border-left-color:var(--danger);"><div class="hb-label">Ausentismos</div><div class="hb-val" style="color:var(--danger);">90 (9.2%)</div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="coord-estadisticas" class="coord-view" style="display:none;">
+        <div class="topbar"><div><div class="page-title">Estadísticas del Servicio</div><div class="page-subtitle">Listo para presentar a dirección</div></div><button class="btn-sm">📥 Exportar reporte</button></div>
+        <div class="grid-4 mb16">
+          <div class="stat-card"><div class="stat-icon">📈</div><div class="stat-val">90.8%</div><div class="stat-lbl">Adherencia global</div></div>
+          <div class="stat-card"><div class="stat-icon">🏆</div><div class="stat-val">72%</div><div class="stat-lbl">Ciclos completados</div></div>
+          <div class="stat-card"><div class="stat-icon">⭐</div><div class="stat-val">4.6</div><div class="stat-lbl">Satisfacción</div></div>
+          <div class="stat-card"><div class="stat-icon">👥</div><div class="stat-val">48</div><div class="stat-lbl">Pacientes activos</div></div>
+        </div>
+        <div class="card">
+          <div class="section-title mb8">Ausentismo semanal</div>
+          <div class="chart-wrap"><div class="chart-bar-wrap" style="height:120px;">
+            <div class="chart-bar" style="height:80%;background:var(--danger);"><span class="bar-val">18%</span><span class="bar-label">S1</span></div>
+            <div class="chart-bar" style="height:60%;background:var(--warning);"><span class="bar-val">13%</span><span class="bar-label">S2</span></div>
+            <div class="chart-bar" style="height:42%;background:var(--warning);"><span class="bar-val">9%</span><span class="bar-label">S3</span></div>
+            <div class="chart-bar" style="height:22%;background:var(--success);"><span class="bar-val">5%</span><span class="bar-label">S4</span></div>
+          </div></div>
+          <div class="highlight-box mt12"><div class="hb-label">📉 Impacto recordatorios automáticos MedSync</div><div class="hb-val">Reducción del 72% en ausentismo</div></div>
+        </div>
+      </div>
+
+    </main>
+  </div>
+</div>
+
+<!-- BOOKING MODAL -->
+<div class="modal-overlay" id="bookingModal">
+  <div class="modal">
+    <div class="modal-header"><div class="modal-title" id="modal-doctor-name">Agendar Cita</div><button class="close-btn" onclick="closeBooking()">✕</button></div>
+    <div id="modal-doctor-info" style="font-size:.85rem;color:var(--muted);margin-bottom:16px;"></div>
+    <div id="booking-step-1">
+      <div class="section-label">Selecciona una fecha (Junio 2026)</div>
+      <div class="calendar-grid mt8">
+        <div class="cal-day header">DO</div><div class="cal-day header">LU</div><div class="cal-day header">MA</div><div class="cal-day header">MI</div><div class="cal-day header">JU</div><div class="cal-day header">VI</div><div class="cal-day header">SA</div>
+        <div class="cal-day empty"></div><div class="cal-day empty"></div><div class="cal-day">1</div><div class="cal-day">2</div><div class="cal-day">3</div><div class="cal-day">4</div><div class="cal-day">5</div>
+        <div class="cal-day">6</div><div class="cal-day">7</div><div class="cal-day">8</div><div class="cal-day">9</div><div class="cal-day">10</div><div class="cal-day">11</div><div class="cal-day">12</div>
+        <div class="cal-day">13</div><div class="cal-day">14</div><div class="cal-day">15</div><div class="cal-day">16</div><div class="cal-day">17</div><div class="cal-day">18</div><div class="cal-day">19</div>
+        <div class="cal-day">20</div><div class="cal-day">21</div><div class="cal-day">22</div><div class="cal-day">23</div><div class="cal-day">24</div><div class="cal-day today selected" onclick="selectDay(this)">25</div><div class="cal-day" onclick="selectDay(this)">26</div>
+        <div class="cal-day" onclick="selectDay(this)">27</div><div class="cal-day" onclick="selectDay(this)">28</div><div class="cal-day" onclick="selectDay(this)">29</div><div class="cal-day" onclick="selectDay(this)">30</div>
+      </div>
+      <div class="section-label mt16">Horarios disponibles</div>
+      <div class="time-grid">
+        <div class="time-slot" onclick="selectTime(this)">08:00</div><div class="time-slot unavailable">08:30</div>
+        <div class="time-slot" onclick="selectTime(this)">09:00</div><div class="time-slot unavailable">09:30</div>
+        <div class="time-slot selected" onclick="selectTime(this)">10:00</div><div class="time-slot" onclick="selectTime(this)">10:30</div>
+        <div class="time-slot unavailable">11:00</div><div class="time-slot" onclick="selectTime(this)">11:30</div>
+        <div class="time-slot" onclick="selectTime(this)">14:00</div><div class="time-slot" onclick="selectTime(this)">14:30</div>
+        <div class="time-slot unavailable">15:00</div><div class="time-slot" onclick="selectTime(this)">15:30</div>
+      </div>
+      <div class="section-label mt16">Motivo de consulta</div>
+      <textarea style="margin-top:8px;height:65px;">Control de seguimiento gastroenterológico</textarea>
+      <div class="highlight-box mt12"><div class="hb-label">⏱ Tiempo estimado de espera</div><div class="hb-val" id="modal-wait-time">8 minutos</div></div>
+      <button class="confirm-btn" onclick="showBookingConfirm()">Confirmar Cita →</button>
+    </div>
+    <div id="booking-step-2" style="display:none;">
+      <div class="success-screen">
+        <div class="success-icon">🎉</div>
+        <div class="success-title">¡Cita agendada con éxito!</div>
+        <div class="success-body">Recibirás un recordatorio por WhatsApp y correo 24 horas antes.</div>
+        <div style="background:var(--bg);border-radius:12px;padding:16px;text-align:left;margin-bottom:20px;">
+          <div style="font-size:.8rem;color:var(--muted);margin-bottom:4px;">RESUMEN</div>
+          <div style="font-weight:700;font-size:1rem;" id="confirm-doctor"></div>
+          <div style="font-size:.85rem;color:var(--muted);margin-top:4px;">📅 25 de junio · 10:00 AM</div>
+          <div style="font-size:.85rem;color:var(--muted);">📍 Clínica del Sol, Cumbayá</div>
+          <div style="font-size:.85rem;color:var(--muted);">⏱ Espera estimada: <strong style="color:var(--success);">8 min</strong></div>
+        </div>
+        <button class="confirm-btn" onclick="closeBooking();showView('pat','appointments',null)">Ver mis citas</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+let currentRole = 'Paciente';
+
+function selectRole(el, role) {
+  document.querySelectorAll('.role-btn').forEach(b => b.classList.remove('selected'));
+  el.classList.add('selected');
+  currentRole = role;
+}
+
+function doLogin() {
+  document.querySelectorAll('.screen').forEach(s => { s.style.display='none'; s.classList.remove('active'); });
+  const map = { 'Paciente':'app-paciente', 'Médico':'app-medico', 'Administrador':'app-admin', 'Coordinador':'app-coordinador' };
+  const app = document.getElementById(map[currentRole] || 'app-paciente');
+  app.style.display = 'flex';
+  app.classList.add('active');
+}
+
+function goLogin() {
+  document.querySelectorAll('.screen').forEach(s => { s.style.display='none'; s.classList.remove('active'); });
+  const login = document.getElementById('login');
+  login.style.display = 'flex';
+  login.classList.add('active');
+}
+
+function showView(prefix, view, navEl) {
+  document.querySelectorAll('.' + prefix + '-view').forEach(v => v.style.display='none');
+  const el = document.getElementById(prefix + '-' + view);
+  if (el) el.style.display = 'block';
+  if (navEl) {
+    const sidebar = navEl.closest('.sidebar');
+    sidebar.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    navEl.classList.add('active');
+  }
+}
+
+function openBooking(name, spec, loc, sat) {
+  document.getElementById('modal-doctor-name').textContent = 'Agendar con ' + name;
+  document.getElementById('modal-doctor-info').textContent = spec + ' · ' + loc;
+  document.getElementById('confirm-doctor').textContent = name + ' – ' + spec;
+  const waits = {25:'8 minutos', 60:'22 minutos', 85:'45 minutos'};
+  document.getElementById('modal-wait-time').textContent = waits[sat] || '8 minutos';
+  document.getElementById('booking-step-1').style.display = 'block';
+  document.getElementById('booking-step-2').style.display = 'none';
+  document.getElementById('bookingModal').classList.add('open');
+}
+
+function closeBooking() { document.getElementById('bookingModal').classList.remove('open'); }
+
+function showBookingConfirm() {
+  document.getElementById('booking-step-1').style.display = 'none';
+  document.getElementById('booking-step-2').style.display = 'block';
+}
+
+function selectTime(el) {
+  if (el.classList.contains('unavailable')) return;
+  document.querySelectorAll('.time-slot').forEach(t => t.classList.remove('selected'));
+  el.classList.add('selected');
+}
+
+function selectDay(el) {
+  document.querySelectorAll('.cal-day').forEach(d => d.classList.remove('selected'));
+  el.classList.add('selected');
+}
+
+function rateStar(e) {
+  const star = e.target.closest('.star');
+  if (!star) return;
+  const val = parseInt(star.dataset.v);
+  document.querySelectorAll('.star').forEach((s,i) => s.classList.toggle('lit', i < val));
+}
+
+document.getElementById('bookingModal').addEventListener('click', function(e) {
+  if (e.target === this) closeBooking();
+});
+</script>
+</body>
+</html>
