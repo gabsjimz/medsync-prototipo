@@ -1,7 +1,7 @@
 import { defineConfig } from 'vite';
 
 export default defineConfig({
-  base: './',
+  base: '/medsync-prototipo/movil/',
   build: {
     outDir: 'dist',
   },

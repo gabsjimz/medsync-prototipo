@@ -12,7 +12,7 @@ export function loginTemplate(): string {
       <label>Contrase&ntilde;a</label>
       <input type="password" value="••••••••">
     </div>
-    <button class="btn-primary" id="btn-login" style="margin-top:8px;">Ingresar como Paciente</button>
+    <button class="btn-primary" id="btn-login" style="margin-top:8px;">Ingresar</button>
     <p style="font-size:.9rem;color:var(--muted);margin-top:12px;">&iquest;No tienes cuenta? <span data-register style="color:var(--primary);cursor:pointer;font-weight:600;">Reg&iacute;strate gratis</span></p>
   </div>
 </div>`;
